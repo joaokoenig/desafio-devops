@@ -1,0 +1,31 @@
+name: Integração local
+
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.35.5
+      - name: Instalar K3d
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64 \
+            --output "$RUNNER_TEMP/k3d"
+          chmod +x "$RUNNER_TEMP/k3d"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Criar ambiente e demonstrar o serviço
+        run: |
+          make up
+          make verify
+          make availability
+      - name: Remover ambiente
+        if: always()
+        run: make down
