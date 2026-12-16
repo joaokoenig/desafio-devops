@@ -1,0 +1,13 @@
+[req]
+prompt = no
+distinguished_name = subject
+x509_extensions = tls
+
+[subject]
+CN = whoami.localhost
+
+[tls]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:whoami.localhost

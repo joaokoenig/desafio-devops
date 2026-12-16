@@ -1,0 +1,43 @@
+error_log stderr notice;
+worker_processes auto;
+
+events {
+  worker_connections {{ getv "/settings/workerConnections" }};
+}
+
+stream {
+  {{- range $portSpec := lsdir "/ports" }}
+  {{- $port := index (split $portSpec ".") 0 }}
+  {{- $protocol := index (split $portSpec ".") 1 }}
+  {{- $upstream := replace $portSpec "." "_" -1 }}
+  {{- $nodes := getvs (printf "/ports/%s/*" $portSpec) }}
+
+  upstream {{ $upstream }} {
+    {{- if eq $portSpec "443.tcp" }}
+    # Usa apenas o Traefik local de cada nó, sem redirecionar para outro nó.
+    zone whoami_ingress 64k;
+    resolver 127.0.0.11 valid=2s ipv6=off;
+    resolver_timeout 1s;
+    {{- range $node := $nodes }}
+    server {{ $node }}:30443 resolve max_fails=1 fail_timeout=2s;
+    {{- end }}
+    {{- else }}
+    {{- range $node := $nodes }}
+    server {{ $node }}:{{ $port }} max_fails=1 fail_timeout=10s;
+    {{- end }}
+    {{- end }}
+  }
+
+  server {
+    listen {{ $port }}{{ if eq $protocol "udp" }} udp{{ end }};
+    proxy_pass {{ $upstream }};
+    proxy_timeout {{ getv "/settings/defaultProxyTimeout" "600" }};
+    {{- if eq $portSpec "443.tcp" }}
+    proxy_connect_timeout 250ms;
+    proxy_next_upstream_timeout 2s;
+    {{- else }}
+    proxy_connect_timeout 2s;
+    {{- end }}
+  }
+  {{- end }}
+}
