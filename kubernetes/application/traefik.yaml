@@ -1,0 +1,19 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: whoami-retry
+  namespace: whoami
+spec:
+  retry:
+    attempts: 14
+    initialInterval: 30ms
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: whoami-backend
+  namespace: whoami
+spec:
+  maxIdleConnsPerHost: -1
+  forwardingTimeouts:
+    dialTimeout: 150ms
